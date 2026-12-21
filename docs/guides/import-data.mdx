@@ -19,23 +19,17 @@ Now that you've [rendered your first scene](./render-your-first-scene.mdx), try 
 
 ## Install the CLI
 
-1. Install the CLI with either [npm](https://www.npmjs.com/get-npm) or [Yarn](https://classic.yarnpkg.com/en/docs/install/). If you need help, here's a [third-party video](https://www.youtube.com/watch?v=NzXeLbOP_-0) for setting up Node.js and npm.
+Install the CLI with either [npm](https://www.npmjs.com/get-npm) or [Yarn](https://classic.yarnpkg.com/en/docs/install/). If you need help, here's a [third-party video](https://www.youtube.com/watch?v=NzXeLbOP_-0) for setting up Node.js and npm.
 
-  <Tabs
-    defaultValue="npm"
-    values={[
-      { label: 'npm', value: 'npm', },
-      { label: 'Yarn', value: 'yarn', },
-    ]
-  }>
-  <TabItem value="npm">
+<Tabs>
+<TabItem value="npm" label="npm" default>
 
 ```shell
 npm install --global @vertexvis/cli
 ```
 
-  </TabItem>
-  <TabItem value="yarn">
+</TabItem>
+<TabItem value="yarn" label="Yarn">
 
 :::note
 
@@ -46,10 +40,10 @@ On Windows, you may need to add Yarn's `bin` directory to your `PATH` variable; 
 yarn global add @vertexvis/cli
 ```
 
-  </TabItem>
-  </Tabs>
+</TabItem>
+</Tabs>
 
-2. Verify it's working by accessing help.
+Verify it's working by accessing help.
 
 ```shell
 # Help for the CLI as a whole
@@ -72,6 +66,7 @@ vertex scenes:get --help
 :::note
 
 {' '}
+
 <ProtectSecretNote />
 :::
 
@@ -99,6 +94,7 @@ Keep your client ID and secret handy; you'll use it in the following guide as we
 If you don't have 3D data handy, download a prepared model from our [3D database](./model-database.mdx) to follow along.
 
 {' '}
+
 <ImportAssemblyNote />
 
 :::

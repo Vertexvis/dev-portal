@@ -297,10 +297,12 @@
   --ifm-color-primary-lightest: rgb(77, 184, 219);
   --ifm-code-font-size: 95%;
 
-  --ifm-font-family-base: Roboto, Helvetica, Arial, sans-serif,
-    'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol';
-  --ifm-font-family-monospace: SFMono-Regular, Menlo, Monaco, Consolas,
-    'Liberation Mono', 'Courier New', monospace;
+  --ifm-font-family-base:
+    Roboto, Helvetica, Arial, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    'Segoe UI Symbol';
+  --ifm-font-family-monospace:
+    SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New',
+    monospace;
   --ifm-font-size-base: 16px;
 
   --ifm-font-weight-thin: 100;
