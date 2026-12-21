@@ -13,19 +13,19 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: "Checkout changes"
+      - name: 'Checkout changes'
         uses: actions/checkout@v7
       - name: Set Node Version
         id: nvm
         run: echo "NVMRC=$(cat .nvmrc)" >> $GITHUB_OUTPUT
-      - name: "Install"
-        run: "yarn install"
-      - name: "Build"
-        run: "yarn build"
-      - name: "Upload docs as pages artifact"
+      - name: 'Install'
+        run: 'yarn install'
+      - name: 'Build'
+        run: 'yarn build'
+      - name: 'Upload docs as pages artifact'
         uses: actions/upload-pages-artifact@v5
         with:
           path: build
-      - name: "Deploy docs to GitHub Pages"
+      - name: 'Deploy docs to GitHub Pages'
         id: deployment
         uses: actions/deploy-pages@v5
