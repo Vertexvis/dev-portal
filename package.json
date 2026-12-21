@@ -21,7 +21,7 @@
     "@docusaurus/core": "^2.0.0-beta.14",
     "@docusaurus/plugin-client-redirects": "^2.0.0-beta.14",
     "@docusaurus/preset-classic": "^2.0.0-beta.14",
-    "classnames": "^2.3",
+    "classnames": "^2.5.1",
     "docusaurus-gtm-plugin": "^0.0.2",
     "mermaid": "10.9.8",
     "react": "^17.0",
@@ -31,12 +31,12 @@
     "swagger-ui-react": "^3"
   },
   "devDependencies": {
-    "@types/react": "^17.0",
-    "@vertexvis/eslint-config-vertexvis": "^0.7",
+    "@types/react": "^17.0.95",
+    "@vertexvis/eslint-config-vertexvis": "^0.7.2",
     "eslint": "^8.6",
     "eslint-plugin-react": "^7.28",
     "husky": "^7.0",
-    "prettier": "^2.5",
+    "prettier": "^2.8.8",
     "raw-loader": "^4.0"
   },
   "workspaces": {
@@ -53,17 +53,17 @@
     "@babel/core": "7.29.6",
     "async": "^2.6.4",
     "cookie": "^0.7.2",
-    "dompurify": "^3.4.17",
+    "dompurify": "^3.5.2",
     "follow-redirects": "^1.16.3",
     "http-cache-semantics": "^4.1.1",
     "json5": "^2.2.3",
     "node-fetch": "^2.6.7",
-    "node-forge": "^1.4.3",
+    "node-forge": "^1.4.5",
     "prismjs": "^1.30.0",
     "serve-handler": "^6.1.8",
     "tmp": "^0.2.6",
     "trim": "^0.0.2",
-    "ua-parser-js": "^0.7.33"
+    "ua-parser-js": "^0.7.42"
   },
   "browserslist": {
     "production": [
