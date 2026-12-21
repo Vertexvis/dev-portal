@@ -44,25 +44,17 @@
     ]
   },
   "resolutions": {
-    "**/gray-matter/js-yaml": "^3.15.1",
-    "**/js-yaml": "^4.3.1",
-    "**/@swagger-api/apidom-reference/**/minimatch": "^10.2.4",
-    "**/minimatch": "^3.1.5",
+    "**/recursive-readdir/minimatch": "^3.1.5",
+    "**/swagger-ui/js-yaml": "^4.3.1",
+    "**/swagger-ui-react/js-yaml": "^4.3.1",
     "**/wait-on/axios": "^0.34.0",
     "@babel/core": "7.29.6",
-    "async": "^2.6.4",
     "cookie": "^0.7.2",
     "dompurify": "^3.5.2",
-    "follow-redirects": "^1.16.3",
-    "http-cache-semantics": "^4.1.1",
-    "json5": "^2.2.3",
     "node-fetch": "^2.6.7",
-    "node-forge": "^1.4.5",
     "prismjs": "^1.30.0",
-    "serve-handler": "^6.1.8",
     "tmp": "^0.2.6",
     "trim": "^0.0.2",
-    "ua-parser-js": "^0.7.42",
     "webpack": "5.105.4"
   },
   "browserslist": {
