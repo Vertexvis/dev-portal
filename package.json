@@ -17,7 +17,7 @@
     "serve": "docusaurus serve"
   },
   "dependencies": {
-    "@algolia/client-search": "^4.12",
+    "@algolia/client-search": "^4.27.0",
     "@docusaurus/core": "2.4.3",
     "@docusaurus/plugin-client-redirects": "2.4.3",
     "@docusaurus/preset-classic": "2.4.3",
