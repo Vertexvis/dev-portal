@@ -95,12 +95,6 @@ module.exports = {
           className: 'sign-in non-button-link',
           position: 'right',
         },
-        {
-          to: 'https://account.vertexvis.com/signup',
-          className: 'sign-up button button--primary',
-          label: 'Sign Up',
-          position: 'right',
-        },
       ],
     },
     footer: {

@@ -200,14 +200,6 @@ const frequentlyAskedQuestions = [
           <Link to={'/docs/guides/render-your-first-scene'}>our guide</Link> and
           use the sample scene we've provided to get started.
         </p>
-        <p>
-          When you are ready to try the platform out with some of your own 3D
-          data, simply{' '}
-          <Link to={'https://account.vertexvis.com/signup'}>
-            create a free developer account
-          </Link>
-          . Your first 100 rendering sessions are free.
-        </p>
       </>
     ),
   },
