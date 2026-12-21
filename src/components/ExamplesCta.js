@@ -19,13 +19,6 @@ export function ExamplesCta() {
       >
         Contact an Expert
       </Link>
-      &nbsp;
-      <Link
-        className={classnames('button button--primary', styles.getStarted)}
-        to={'https://account.vertexvis.com/signup'}
-      >
-        Sign Up Now
-      </Link>{' '}
     </div>
   );
 }

@@ -6,13 +6,7 @@ export function SignUpNote() {
     <>
       The following instructions assume:
       <ul>
-        <li>
-          You{' '}
-          <Link href="https://account.vertexvis.com/signup">
-            created a free developer account
-          </Link>
-          .
-        </li>
+        <li>You have a developer account.</li>
         <li>
           You created credentials in the{' '}
           <Link href="https://console.vertexvis.com/getting-started">
