@@ -63,10 +63,10 @@ To receive webhooks, you first create a webhook subscription.
 With the CLI, run the following command.
 
 ```shell
-vertex webhook-subscriptions:create --url https://example.com --topics scene.update
+vertex webhook-subscriptions:create --url https://example.com --topics scene.updated
 ```
 
-With the API, `POST` to the [createWebhookSubscription](https://docs.vertex3d.com/#27c642fc-6abd-4fea-851b-7f7b5cc476cb) API. [See the table below](#topics) for available topics. It's best practice to receive only the topics required by your application. Listening for extra events puts strain on your server and is not recommended.
+With the API, `POST` to the [createWebhookSubscription](https://docs.vertex3d.com/#27c642fc-6abd-4fea-851b-7f7b5cc476cb) API. See [Topics](#topics) for the available topics. It's best practice to receive only the topics required by your application. Listening for extra events puts strain on your server and is not recommended.
 
 <Tabs
   defaultValue="req"
@@ -169,7 +169,7 @@ Once verified, the following is an example of the webhook event body.
     "attributes": {
       "created": "2021-01-01T12:00:00.000Z",
       "topic": "scene.updated",
-      "changed": ["property1", "property2"]
+      "changed": ["scene.name", "scene.state"]
     },
     "id": "[WEBHOOK_EVENT_ID]",
     "relationships": {
@@ -214,161 +214,1067 @@ Once verified, the following is an example of the webhook event body.
 ```
 
 The information in the event is kept to a minimum for security purposes. To retrieve additional information on the resource,
-make a `GET` call to the Vertex API using the URL provided in the `data.resource.links.related` field.
+make a `GET` call to the Vertex API using the URL provided in the `data.relationships.resource.links.related` field.
 
-In the case of CRUD events, more information about the resource attributes or associated resources will be present in the
-`included` resource array. For Update events specifically, the `data.attributes.changed` field will contain a list of
-properties on the resource that have changed.
+The `included` array contains the resource the event relates to, along with its attributes and links to associated resources. It's empty when the event has no additional information about the resource. Attributes and links without a value are omitted.
+
+For `updated` events, `data.attributes.changed` contains a list of properties on the resource that have changed. Some properties are listed whenever they're supplied in the update request, even if their values are the same as before. The list can be empty, for example, if only a Scene's metadata changed.
 
 ## Topics
 
+#### `file.created`
+
+Occurs when a File is created using the `POST /files` endpoint. The File's content typically hasn't been uploaded yet, so use [`file.uploaded`](#fileuploaded) to know when it's ready to use.
+
+This event also occurs when Vertex creates a File for you, such as the result of an Export. In that case, the content is already in place and `status` is 3, or 4 if storing the content failed.
+
+- `data.relationships.resource` references the File (`file`).
+- `included` contains the File, with the following `attributes`:
+  - `name` is the File's name.
+  - `status` is the File's upload status. It's 1 if the upload is pending, 2 if it's processing, 3 if it's complete, and 4 if it failed.
+  - `created` is when the File was created.
+  - `uploaded` is when the File's content was uploaded, if it has been.
+  - `size` is the size of the File's content in bytes, if known.
+  - `suppliedId`, `rootFileName`, and `metadata` are the values supplied for the File, if any.
+
+<details>
+<summary>Example payload</summary>
+
+```json
+{
+  "data": {
+    "attributes": {
+      "created": "2021-01-01T12:00:00.000Z",
+      "topic": "file.created"
+    },
+    "id": "[WEBHOOK_EVENT_ID]",
+    "relationships": {
+      "owner": {
+        "data": {
+          "id": "[ACCOUNT_ID]",
+          "type": "account"
+        },
+        "links": {
+          "related": "accounts/[ACCOUNT_ID]"
+        }
+      },
+      "resource": {
+        "data": {
+          "id": "[FILE_ID]",
+          "type": "file"
+        },
+        "links": {
+          "related": "files/[FILE_ID]"
+        }
+      }
+    },
+    "type": "webhook-event"
+  },
+  "included": [
+    {
+      "id": "[FILE_ID]",
+      "type": "file",
+      "attributes": {
+        "suppliedId": "[YOUR_SUPPLIED_ID]",
+        "name": "assembly.zip",
+        "created": "2021-01-01T12:00:00.000Z",
+        "rootFileName": "assembly.sldasm",
+        "status": 1,
+        "metadata": {
+          "key": "value"
+        }
+      },
+      "links": {
+        "self": {
+          "href": "files/[FILE_ID]"
+        }
+      }
+    }
+  ]
+}
+```
+
+</details>
+
+#### `file.uploaded`
+
+Occurs when the upload of a File's content finishes, either using the `POST /files/:id` endpoint or a URL from the `POST /files/:id/upload-url` endpoint. Check `status`, as this event can also occur when an upload fails.
+
+- `data.relationships.resource` references the File (`file`).
+- `included` contains the File, with the following `attributes`:
+  - `name` is the File's name.
+  - `status` is the File's upload status. It's 1 if the upload is pending, 2 if it's processing, 3 if it's complete, and 4 if it failed.
+  - `created` is when the File was created.
+  - `uploaded` is when the File's content was uploaded, if it has been.
+  - `size` is the size of the File's content in bytes, if known.
+  - `suppliedId`, `rootFileName`, and `metadata` are the values supplied for the File, if any.
+
+<details>
+<summary>Example payload</summary>
+
+```json
+{
+  "data": {
+    "attributes": {
+      "created": "2021-01-01T12:00:00.000Z",
+      "topic": "file.uploaded"
+    },
+    "id": "[WEBHOOK_EVENT_ID]",
+    "relationships": {
+      "owner": {
+        "data": {
+          "id": "[ACCOUNT_ID]",
+          "type": "account"
+        },
+        "links": {
+          "related": "accounts/[ACCOUNT_ID]"
+        }
+      },
+      "resource": {
+        "data": {
+          "id": "[FILE_ID]",
+          "type": "file"
+        },
+        "links": {
+          "related": "files/[FILE_ID]"
+        }
+      }
+    },
+    "type": "webhook-event"
+  },
+  "included": [
+    {
+      "id": "[FILE_ID]",
+      "type": "file",
+      "attributes": {
+        "suppliedId": "[YOUR_SUPPLIED_ID]",
+        "name": "assembly.zip",
+        "created": "2021-01-01T12:00:00.000Z",
+        "uploaded": "2021-01-01T12:00:00.000Z",
+        "rootFileName": "assembly.sldasm",
+        "status": 3,
+        "size": 1048576,
+        "metadata": {
+          "key": "value"
+        }
+      },
+      "links": {
+        "self": {
+          "href": "files/[FILE_ID]"
+        }
+      }
+    }
+  ]
+}
+```
+
+</details>
+
 #### `file-job.completed`
 
-Occurs when a file job has completed after using the asynchronous `POST /file-jobs` endpoint.
+Occurs when a File Job has completed or failed after using the asynchronous `POST /file-jobs` endpoint.
 
-- `included.attributes` for this event contains the following properties:
-  - `status` will be 2 if the job completed and 3 if the job failed.
+- `data.relationships.resource` references the File Job (`file-job`).
+- `included` contains the File Job, with the following `attributes`:
+  - `status` is 2 if the job completed and 3 if the job failed.
+
+<details>
+<summary>Example payload</summary>
+
+```json
+{
+  "data": {
+    "attributes": {
+      "created": "2021-01-01T12:00:00.000Z",
+      "topic": "file-job.completed"
+    },
+    "id": "[WEBHOOK_EVENT_ID]",
+    "relationships": {
+      "owner": {
+        "data": {
+          "id": "[ACCOUNT_ID]",
+          "type": "account"
+        },
+        "links": {
+          "related": "accounts/[ACCOUNT_ID]"
+        }
+      },
+      "resource": {
+        "data": {
+          "id": "[FILE_JOB_ID]",
+          "type": "file-job"
+        },
+        "links": {
+          "related": "file-jobs/[FILE_JOB_ID]"
+        }
+      }
+    },
+    "type": "webhook-event"
+  },
+  "included": [
+    {
+      "id": "[FILE_JOB_ID]",
+      "type": "file-job",
+      "attributes": {
+        "status": 2
+      },
+      "links": {
+        "self": {
+          "href": "file-jobs/[FILE_JOB_ID]"
+        }
+      }
+    }
+  ]
+}
+```
+
+</details>
 
 #### `queued-scene-item.completed`
 
-Occurs when a queued Scene Item has completed after using the asynchronous `POST /scenes/:id/scene-items` endpoint.
+Occurs when a queued Scene Item has completed after using the asynchronous `POST /scenes/:id/scene-items` endpoint. This event isn't sent if the queued Scene Item fails.
 
-<br />
+- `data.relationships.resource` references the Queued Scene Item (`queued-scene-item`).
+- `included` is always empty. To get the outcome, make a `GET` call to `/queued-scene-items/:id` using the ID in `data.relationships.resource.data.id`.
+
+<details>
+<summary>Example payload</summary>
+
+```json
+{
+  "data": {
+    "attributes": {
+      "created": "2021-01-01T12:00:00.000Z",
+      "topic": "queued-scene-item.completed"
+    },
+    "id": "[WEBHOOK_EVENT_ID]",
+    "relationships": {
+      "owner": {
+        "data": {
+          "id": "[ACCOUNT_ID]",
+          "type": "account"
+        },
+        "links": {
+          "related": "accounts/[ACCOUNT_ID]"
+        }
+      },
+      "resource": {
+        "data": {
+          "id": "[QUEUED_SCENE_ITEM_ID]",
+          "type": "queued-scene-item"
+        },
+        "links": {
+          "related": "queued-scene-items/[QUEUED_SCENE_ITEM_ID]"
+        }
+      }
+    },
+    "type": "webhook-event"
+  },
+  "included": []
+}
+```
+
+</details>
 
 #### `queued-translation.completed`
 
-Occurs when a Translation has completed after using the asynchronous `POST /parts` or `POST /geometry-sets` endpoints.
+Occurs when a Translation has completed or failed after using the asynchronous `POST /parts` or `POST /geometry-sets` endpoints, or the `PATCH /part-revisions/:id` endpoint with a File.
 
-<br />
+- `data.relationships.resource` references the Queued Translation (`queued-translation`).
+- `included` is always empty. To get the outcome, make a `GET` call to `/queued-translations/:id` using the ID in `data.relationships.resource.data.id`.
+
+<details>
+<summary>Example payload</summary>
+
+```json
+{
+  "data": {
+    "attributes": {
+      "created": "2021-01-01T12:00:00.000Z",
+      "topic": "queued-translation.completed"
+    },
+    "id": "[WEBHOOK_EVENT_ID]",
+    "relationships": {
+      "owner": {
+        "data": {
+          "id": "[ACCOUNT_ID]",
+          "type": "account"
+        },
+        "links": {
+          "related": "accounts/[ACCOUNT_ID]"
+        }
+      },
+      "resource": {
+        "data": {
+          "id": "[QUEUED_TRANSLATION_ID]",
+          "type": "queued-translation"
+        },
+        "links": {
+          "related": "queued-translations/[QUEUED_TRANSLATION_ID]"
+        }
+      }
+    },
+    "type": "webhook-event"
+  },
+  "included": []
+}
+```
+
+</details>
+
+#### `queued-export.completed`
+
+Occurs when an Export has completed or failed after using the asynchronous `POST /exports` endpoint.
+
+- `data.relationships.resource` references the Queued Export (`queued-export`).
+- `included` is always empty. To get the outcome, make a `GET` call to `/queued-exports/:id` using the ID in `data.relationships.resource.data.id`.
+
+<details>
+<summary>Example payload</summary>
+
+```json
+{
+  "data": {
+    "attributes": {
+      "created": "2021-01-01T12:00:00.000Z",
+      "topic": "queued-export.completed"
+    },
+    "id": "[WEBHOOK_EVENT_ID]",
+    "relationships": {
+      "owner": {
+        "data": {
+          "id": "[ACCOUNT_ID]",
+          "type": "account"
+        },
+        "links": {
+          "related": "accounts/[ACCOUNT_ID]"
+        }
+      },
+      "resource": {
+        "data": {
+          "id": "[QUEUED_EXPORT_ID]",
+          "type": "queued-export"
+        },
+        "links": {
+          "related": "queued-exports/[QUEUED_EXPORT_ID]"
+        }
+      }
+    },
+    "type": "webhook-event"
+  },
+  "included": []
+}
+```
+
+</details>
 
 #### `scene.created`
 
 Occurs when a Scene is created using the `POST /scenes` endpoint.
 
-<br />
+- `data.relationships.resource` references the Scene (`scene`).
+- `included` contains the Scene only if it has metadata. Its `attributes` contain the `metadata` on the created Scene. Otherwise, `included` is empty.
 
-- `included` for this event can contain the following resources:
-  - `self` will always be included and references the Scene.
-    - This resource will include the `metadata` on the created Scene.
+<details>
+<summary>Example payload</summary>
 
-<br />
+```json
+{
+  "data": {
+    "attributes": {
+      "created": "2021-01-01T12:00:00.000Z",
+      "topic": "scene.created"
+    },
+    "id": "[WEBHOOK_EVENT_ID]",
+    "relationships": {
+      "owner": {
+        "data": {
+          "id": "[ACCOUNT_ID]",
+          "type": "account"
+        },
+        "links": {
+          "related": "accounts/[ACCOUNT_ID]"
+        }
+      },
+      "resource": {
+        "data": {
+          "id": "[SCENE_ID]",
+          "type": "scene"
+        },
+        "links": {
+          "related": "scenes/[SCENE_ID]"
+        }
+      }
+    },
+    "type": "webhook-event"
+  },
+  "included": [
+    {
+      "id": "[SCENE_ID]",
+      "type": "scene",
+      "attributes": {
+        "metadata": {
+          "key": "value"
+        }
+      },
+      "links": {
+        "self": {
+          "href": "scenes/[SCENE_ID]"
+        }
+      }
+    }
+  ]
+}
+```
 
-#### `scene.deleted`
-
-Occurs when a Scene is deleted using the `DELETE /scenes/:id` endpoint.
-
-<br />
+</details>
 
 #### `scene.updated`
 
-Occurs when a Scene is updated using the `PATCH /scenes/:id` and after an asynchronous Scene `commit` completes and the `state` has been updated to `ready`.
+Occurs when a Scene is updated using the `PATCH /scenes/:id` endpoint and after an asynchronous Scene `commit` completes and the `state` has been updated to `ready`.
 
-- `data.attributes.changed` for this event can contain the following properties:
-
+- `data.relationships.resource` references the Scene (`scene`).
+- `data.attributes.changed` can contain the following properties:
   - `scene.name` if the Scene's name was changed.
   - `scene.state` if the Scene's state (`draft`, `commit`, `recovering`, or `ready`) was changed.
   - `scene.suppliedId` if the Scene's suppliedId was changed.
   - `scene.camera` if the Scene's camera was changed.
-  - `scene.treeEnabled` if the Scene's tree availablility was changed.
+  - `scene.treeEnabled` if the Scene's tree availability was changed.
+- `included` contains the Scene only if it has metadata. Its `attributes` contain the `metadata` on the updated Scene. Otherwise, `included` is empty.
 
-- `included` for this event can contain the following resources:
-  - `self` will always be included and references the Scene.
-    - This resource will include the `metadata` on the updated Scene.
+<details>
+<summary>Example payload</summary>
 
-<br />
+```json
+{
+  "data": {
+    "attributes": {
+      "created": "2021-01-01T12:00:00.000Z",
+      "topic": "scene.updated",
+      "changed": ["scene.name", "scene.state"]
+    },
+    "id": "[WEBHOOK_EVENT_ID]",
+    "relationships": {
+      "owner": {
+        "data": {
+          "id": "[ACCOUNT_ID]",
+          "type": "account"
+        },
+        "links": {
+          "related": "accounts/[ACCOUNT_ID]"
+        }
+      },
+      "resource": {
+        "data": {
+          "id": "[SCENE_ID]",
+          "type": "scene"
+        },
+        "links": {
+          "related": "scenes/[SCENE_ID]"
+        }
+      }
+    },
+    "type": "webhook-event"
+  },
+  "included": [
+    {
+      "id": "[SCENE_ID]",
+      "type": "scene",
+      "attributes": {
+        "metadata": {
+          "key": "value"
+        }
+      },
+      "links": {
+        "self": {
+          "href": "scenes/[SCENE_ID]"
+        }
+      }
+    }
+  ]
+}
+```
+
+</details>
+
+#### `scene.deleted`
+
+Occurs when a Scene is deleted using the `DELETE /scenes/:id` endpoint or because it expired.
+
+- `data.relationships.resource` references the Scene (`scene`).
+- `included` contains the Scene only if it has metadata. Its `attributes` contain the `metadata` on the deleted Scene. Otherwise, `included` is empty.
+
+<details>
+<summary>Example payload</summary>
+
+```json
+{
+  "data": {
+    "attributes": {
+      "created": "2021-01-01T12:00:00.000Z",
+      "topic": "scene.deleted"
+    },
+    "id": "[WEBHOOK_EVENT_ID]",
+    "relationships": {
+      "owner": {
+        "data": {
+          "id": "[ACCOUNT_ID]",
+          "type": "account"
+        },
+        "links": {
+          "related": "accounts/[ACCOUNT_ID]"
+        }
+      },
+      "resource": {
+        "data": {
+          "id": "[SCENE_ID]",
+          "type": "scene"
+        },
+        "links": {
+          "related": "scenes/[SCENE_ID]"
+        }
+      }
+    },
+    "type": "webhook-event"
+  },
+  "included": [
+    {
+      "id": "[SCENE_ID]",
+      "type": "scene",
+      "attributes": {
+        "metadata": {
+          "key": "value"
+        }
+      },
+      "links": {
+        "self": {
+          "href": "scenes/[SCENE_ID]"
+        }
+      }
+    }
+  ]
+}
+```
+
+</details>
 
 #### `part-revision.updated`
 
-Occurs when a Part Revision is updated using the `PATCH /part-revisions/:id` endpoint.
+Occurs when a Part Revision is updated using the `PATCH /part-revisions/:id` endpoint. This includes when the Translation of a File supplied to that endpoint updates the Part Revision. It also occurs when a new default Part Rendition is created using the `POST /part-revisions/:id/part-renditions` endpoint.
 
-- `data.attributes.changed` for this event can contain the following properties:
-
+- `data.relationships.resource` references the Part Revision (`part-revision`).
+- `data.attributes.changed` can contain the following properties:
+  - `revision.jobId` if the Translation job that produced the Part Revision was changed.
+  - `revision.geometry` if the Part Revision's Geometry Set was changed.
+  - `revision.material` if the Part Revision's material was changed.
   - `revision.defaultRenditionId` if the Part Revision's default Part Rendition was changed.
   - `revision.metadata` if the Part Revision's metadata was changed.
+  - `revision.instances` if the Part Revision's child instances were changed.
+- `included` contains the Part Revision, with the following `attributes`:
+  - `created` is when the Part Revision was created.
+  - `suppliedId`, `name`, and `partName` are included if they have a value.
+- `included.links` contains links to the following resources:
+  - `self` is the Part Revision.
+  - `part` is the Part the Part Revision belongs to.
+  - `geometrySet` is included if the Part Revision references a Geometry Set.
+  - `defaultPartRendition` is included if the Part Revision has a default Part Rendition.
 
-- `included` for this event can contain the following resources:
-  - `self` will always be included and references the Part Revision.
-    - This resource will include the `created` timestamp, `suppliedId`, `partName`, and `name` for this Part Revision.
-  - `geometrySet` will be included if the Part Revision references a Geometry Set.
-  - `part` will be included if the Part Revision references a Part.
-  - `defaultPartRendition` will be included if the Part Revision has a default Part Rendition.
+<details>
+<summary>Example payload</summary>
+
+```json
+{
+  "data": {
+    "attributes": {
+      "created": "2021-01-01T12:00:00.000Z",
+      "topic": "part-revision.updated",
+      "changed": ["revision.jobId", "revision.geometry"]
+    },
+    "id": "[WEBHOOK_EVENT_ID]",
+    "relationships": {
+      "owner": {
+        "data": {
+          "id": "[ACCOUNT_ID]",
+          "type": "account"
+        },
+        "links": {
+          "related": "accounts/[ACCOUNT_ID]"
+        }
+      },
+      "resource": {
+        "data": {
+          "id": "[PART_REVISION_ID]",
+          "type": "part-revision"
+        },
+        "links": {
+          "related": "part-revisions/[PART_REVISION_ID]"
+        }
+      }
+    },
+    "type": "webhook-event"
+  },
+  "included": [
+    {
+      "id": "[PART_REVISION_ID]",
+      "type": "part-revision",
+      "attributes": {
+        "created": "2021-01-01T12:00:00.000Z",
+        "suppliedId": "[YOUR_SUPPLIED_REVISION_ID]",
+        "name": "Rev A",
+        "partName": "Flat Washer"
+      },
+      "links": {
+        "self": {
+          "href": "part-revisions/[PART_REVISION_ID]"
+        },
+        "geometrySet": {
+          "href": "geometry-sets/[GEOMETRY_SET_ID]"
+        },
+        "part": {
+          "href": "parts/[PART_ID]"
+        },
+        "defaultPartRendition": {
+          "href": "part-renditions/[PART_RENDITION_ID]"
+        }
+      }
+    }
+  ]
+}
+```
+
+</details>
 
 #### `thread.created`
 
 Occurs when a Thread is created using the `POST /collaboration-contexts/:id/threads` endpoint.
 
-- `included` for this event can contain the following resources:
-  - `self` will always be included and references the Thread.
-    - This resource will include the `body_document`, `title`, `status`, `is_drafting` for this thread.
-  - `collaborationContextId` will be included with the Thread.
-  - `bodyText` will also be included, which is a textual representation of the document of the thread.
-  - `mentions` will be included as an array of users mentioned within the document of the thread.
+- `data.relationships.resource` references the Thread (`thread`).
+- `included` contains the Thread, with the following `attributes`:
+  - `bodyText` is the plain text of the Thread's body. It's an empty string if the Thread has no body.
+  - `mentions` is an array of the users mentioned in the Thread's body. [See below](#mentions) for its format.
+  - `collaborationContextId` is the ID of the Collaboration Context the Thread belongs to.
+
+<details>
+<summary>Example payload</summary>
+
+```json
+{
+  "data": {
+    "attributes": {
+      "created": "2021-01-01T12:00:00.000Z",
+      "topic": "thread.created"
+    },
+    "id": "[WEBHOOK_EVENT_ID]",
+    "relationships": {
+      "owner": {
+        "data": {
+          "id": "[ACCOUNT_ID]",
+          "type": "account"
+        },
+        "links": {
+          "related": "accounts/[ACCOUNT_ID]"
+        }
+      },
+      "resource": {
+        "data": {
+          "id": "[THREAD_ID]",
+          "type": "thread"
+        },
+        "links": {
+          "related": "threads/[THREAD_ID]"
+        }
+      }
+    },
+    "type": "webhook-event"
+  },
+  "included": [
+    {
+      "id": "[THREAD_ID]",
+      "type": "thread",
+      "attributes": {
+        "mentions": [
+          {
+            "type": "known-user",
+            "id": "[USER_ID]",
+            "idpId": "[IDP_USER_ID]",
+            "fullName": "Jane Doe",
+            "email": "jane.doe@example.com"
+          }
+        ],
+        "collaborationContextId": "[COLLABORATION_CONTEXT_ID]",
+        "bodyText": "Can Jane Doe review this?"
+      },
+      "links": {
+        "self": {
+          "href": "threads/[THREAD_ID]"
+        }
+      }
+    }
+  ]
+}
+```
+
+</details>
 
 #### `thread.updated`
 
 Occurs when a Thread is updated using the `PATCH /threads/:id` endpoint.
 
-- `data.attributes.changed` for this event can contain the following properties:
+- `data.relationships.resource` references the Thread (`thread`).
+- `data.attributes.changed` contains the properties supplied in the update request, even if their values are the same as before. It can contain the following properties:
+  - `with_body` if the Thread's body was supplied.
+  - `title` if the Thread's title was supplied.
+  - `status` if the Thread's status was supplied.
+  - `group` if the Thread's group was supplied.
+  - `is_drafting` if the Thread's drafting state was supplied.
+- `included` contains the Thread, with the following `attributes`. To get other properties, such as the title or status, make a `GET` call to `/threads/:id`.
+  - `bodyText` is the plain text of the Thread's body. It's an empty string if the Thread has no body.
+  - `mentions` is an array of the users mentioned in the Thread's body. [See below](#mentions) for its format.
+  - `collaborationContextId` is the ID of the Collaboration Context the Thread belongs to.
 
-  - `with_body` if the document of the thread changed.
-  - `title` if the title of the thread changed.
-  - `status` if the status of the thread changed.
-  - `is_drafting` if the drafting state of the thread changed.
+<details>
+<summary>Example payload</summary>
 
-- `included` for this event can contain the following resources:
-  - `self` will always be included and references the Thread.
-    - This resource will include the `body_document`, `title`, `status`, `is_drafting` for this thread.
-  - `collaborationContextId` will be included with the Thread.
-  - `bodyText` will also be included, which is a textual representation of the document of the thread.
-  - `mentions` will be included as an array of users mentioned within the document of the thread.
+```json
+{
+  "data": {
+    "attributes": {
+      "created": "2021-01-01T12:00:00.000Z",
+      "topic": "thread.updated",
+      "changed": ["with_body"]
+    },
+    "id": "[WEBHOOK_EVENT_ID]",
+    "relationships": {
+      "owner": {
+        "data": {
+          "id": "[ACCOUNT_ID]",
+          "type": "account"
+        },
+        "links": {
+          "related": "accounts/[ACCOUNT_ID]"
+        }
+      },
+      "resource": {
+        "data": {
+          "id": "[THREAD_ID]",
+          "type": "thread"
+        },
+        "links": {
+          "related": "threads/[THREAD_ID]"
+        }
+      }
+    },
+    "type": "webhook-event"
+  },
+  "included": [
+    {
+      "id": "[THREAD_ID]",
+      "type": "thread",
+      "attributes": {
+        "mentions": [
+          {
+            "type": "known-user",
+            "id": "[USER_ID]",
+            "idpId": "[IDP_USER_ID]",
+            "fullName": "Jane Doe",
+            "email": "jane.doe@example.com"
+          }
+        ],
+        "collaborationContextId": "[COLLABORATION_CONTEXT_ID]",
+        "bodyText": "Can Jane Doe review this today?"
+      },
+      "links": {
+        "self": {
+          "href": "threads/[THREAD_ID]"
+        }
+      }
+    }
+  ]
+}
+```
+
+</details>
 
 #### `thread.deleted`
 
-Occurs when a Thread is deleted using the `DELETE /threads/:id` endpoint.
+Occurs when a Thread is deleted using the `DELETE /threads/:id` endpoint or because its Collaboration Context was deleted. A [`reply.deleted`](#replydeleted) event is also sent for each of the Thread's Replies.
 
-- `included` for this event can contain the following resources:
-  - `self` will always be included and references the Thread.
-    - This resource will include the `body_document`, `title`, `status`, `is_drafting` for this thread.
-  - `collaborationContextId` will be included with the Thread.
+- `data.relationships.resource` references the Thread (`thread`).
+- `included` contains the Thread, with the following `attributes`:
+  - `collaborationContextId` is the ID of the Collaboration Context the Thread belonged to.
+
+<details>
+<summary>Example payload</summary>
+
+```json
+{
+  "data": {
+    "attributes": {
+      "created": "2021-01-01T12:00:00.000Z",
+      "topic": "thread.deleted"
+    },
+    "id": "[WEBHOOK_EVENT_ID]",
+    "relationships": {
+      "owner": {
+        "data": {
+          "id": "[ACCOUNT_ID]",
+          "type": "account"
+        },
+        "links": {
+          "related": "accounts/[ACCOUNT_ID]"
+        }
+      },
+      "resource": {
+        "data": {
+          "id": "[THREAD_ID]",
+          "type": "thread"
+        },
+        "links": {
+          "related": "threads/[THREAD_ID]"
+        }
+      }
+    },
+    "type": "webhook-event"
+  },
+  "included": [
+    {
+      "id": "[THREAD_ID]",
+      "type": "thread",
+      "attributes": {
+        "collaborationContextId": "[COLLABORATION_CONTEXT_ID]"
+      },
+      "links": {
+        "self": {
+          "href": "threads/[THREAD_ID]"
+        }
+      }
+    }
+  ]
+}
+```
+
+</details>
 
 #### `reply.created`
 
 Occurs when a Reply is created using the `POST /threads/:id/replies` endpoint.
 
-- `included` for this event can contain the following resources:
-  - `self` will always be included and references the Reply.
-    - This resource will include the `body_document` and `is_drafting` for this reply.
-  - `collaborationContextId` will be included with the Reply.
-  - `threadId` will be included with the Reply.
-  - `bodyText` will also be included, which is a textual representation of document of the reply.
-  - `mentions` will be included as an array of users mentioned within the document of the reply.
+- `data.relationships.resource` references the Reply (`reply`).
+- `included` contains the Reply, with the following `attributes`:
+  - `bodyText` is the plain text of the Reply's body.
+  - `mentions` is an array of the users mentioned in the Reply's body. [See below](#mentions) for its format.
+  - `collaborationContextId` is the ID of the Collaboration Context the Reply belongs to.
+  - `threadId` is the ID of the Thread the Reply belongs to.
+
+<details>
+<summary>Example payload</summary>
+
+```json
+{
+  "data": {
+    "attributes": {
+      "created": "2021-01-01T12:00:00.000Z",
+      "topic": "reply.created"
+    },
+    "id": "[WEBHOOK_EVENT_ID]",
+    "relationships": {
+      "owner": {
+        "data": {
+          "id": "[ACCOUNT_ID]",
+          "type": "account"
+        },
+        "links": {
+          "related": "accounts/[ACCOUNT_ID]"
+        }
+      },
+      "resource": {
+        "data": {
+          "id": "[REPLY_ID]",
+          "type": "reply"
+        },
+        "links": {
+          "related": "replies/[REPLY_ID]"
+        }
+      }
+    },
+    "type": "webhook-event"
+  },
+  "included": [
+    {
+      "id": "[REPLY_ID]",
+      "type": "reply",
+      "attributes": {
+        "mentions": [],
+        "collaborationContextId": "[COLLABORATION_CONTEXT_ID]",
+        "bodyText": "Looks good to me.",
+        "threadId": "[THREAD_ID]"
+      },
+      "links": {
+        "self": {
+          "href": "replies/[REPLY_ID]"
+        }
+      }
+    }
+  ]
+}
+```
+
+</details>
 
 #### `reply.updated`
 
 Occurs when a Reply is updated using the `PATCH /replies/:id` endpoint.
 
-- `data.attributes.changed` for this event can contain the following properties:
+- `data.relationships.resource` references the Reply (`reply`).
+- `data.attributes.changed` contains the properties supplied in the update request, even if their values are the same as before. It can contain the following properties:
+  - `with_body` if the Reply's body was supplied.
+  - `is_drafting` if the Reply's drafting state was supplied.
+- `included` contains the Reply, with the following `attributes`:
+  - `bodyText` is the plain text of the Reply's body.
+  - `mentions` is an array of the users mentioned in the Reply's body. [See below](#mentions) for its format.
+  - `collaborationContextId` is the ID of the Collaboration Context the Reply belongs to.
+  - `threadId` is the ID of the Thread the Reply belongs to.
 
-  - `with_body` if the document of the reply changed.
-  - `is_drafting` if the drafting state of the reply changed.
+<details>
+<summary>Example payload</summary>
 
-- `included` for this event can contain the following resources:
-  - `self` will always be included and references the Reply.
-    - This resource will include the `body_document` and `is_drafting` for this reply.
-  - `collaborationContextId` will be included with the Reply.
-  - `threadId` will be included with the Reply.
-  - `bodyText` will also be included, which is a textual representation of document of the reply.
-  - `mentions` will be included as an array of users mentioned within the document of the reply.
+```json
+{
+  "data": {
+    "attributes": {
+      "created": "2021-01-01T12:00:00.000Z",
+      "topic": "reply.updated",
+      "changed": ["with_body"]
+    },
+    "id": "[WEBHOOK_EVENT_ID]",
+    "relationships": {
+      "owner": {
+        "data": {
+          "id": "[ACCOUNT_ID]",
+          "type": "account"
+        },
+        "links": {
+          "related": "accounts/[ACCOUNT_ID]"
+        }
+      },
+      "resource": {
+        "data": {
+          "id": "[REPLY_ID]",
+          "type": "reply"
+        },
+        "links": {
+          "related": "replies/[REPLY_ID]"
+        }
+      }
+    },
+    "type": "webhook-event"
+  },
+  "included": [
+    {
+      "id": "[REPLY_ID]",
+      "type": "reply",
+      "attributes": {
+        "mentions": [],
+        "collaborationContextId": "[COLLABORATION_CONTEXT_ID]",
+        "bodyText": "Looks good to me. Thanks!",
+        "threadId": "[THREAD_ID]"
+      },
+      "links": {
+        "self": {
+          "href": "replies/[REPLY_ID]"
+        }
+      }
+    }
+  ]
+}
+```
+
+</details>
 
 #### `reply.deleted`
 
-Occurs when a Reply is deleted using the `DELETE /replies/:id` endpoint.
+Occurs when a Reply is deleted using the `DELETE /replies/:id` endpoint or because its Thread was deleted.
 
-- `included` for this event can contain the following resources:
-  - `self` will always be included and references the Reply.
-    - This resource will include the `body_document` and `is_drafting` for this reply.
-  - `collaborationContextId` will be included with the Reply.
-  - `threadId` will be included with the Reply.
+- `data.relationships.resource` references the Reply (`reply`).
+- `included` contains the Reply, with the following `attributes`:
+  - `collaborationContextId` is the ID of the Collaboration Context the Reply belonged to.
+  - `threadId` is the ID of the Thread the Reply belonged to.
+
+<details>
+<summary>Example payload</summary>
+
+```json
+{
+  "data": {
+    "attributes": {
+      "created": "2021-01-01T12:00:00.000Z",
+      "topic": "reply.deleted"
+    },
+    "id": "[WEBHOOK_EVENT_ID]",
+    "relationships": {
+      "owner": {
+        "data": {
+          "id": "[ACCOUNT_ID]",
+          "type": "account"
+        },
+        "links": {
+          "related": "accounts/[ACCOUNT_ID]"
+        }
+      },
+      "resource": {
+        "data": {
+          "id": "[REPLY_ID]",
+          "type": "reply"
+        },
+        "links": {
+          "related": "replies/[REPLY_ID]"
+        }
+      }
+    },
+    "type": "webhook-event"
+  },
+  "included": [
+    {
+      "id": "[REPLY_ID]",
+      "type": "reply",
+      "attributes": {
+        "collaborationContextId": "[COLLABORATION_CONTEXT_ID]",
+        "threadId": "[THREAD_ID]"
+      },
+      "links": {
+        "self": {
+          "href": "replies/[REPLY_ID]"
+        }
+      }
+    }
+  ]
+}
+```
+
+</details>
+
+### Mentions
+
+Each entry in the `mentions` array of a Thread or Reply has a `type`, which is one of the following:
+
+- `known-user` if the user was found. The entry contains the user's `id`, `fullName`, and `email`, along with `idpId` if the user has an ID from your identity provider.
+- `unknown-user` if the user wasn't found. The entry contains only the `id`.
+
+```json
+"mentions": [
+  {
+    "type": "known-user",
+    "id": "[USER_ID]",
+    "idpId": "[IDP_USER_ID]",
+    "fullName": "Jane Doe",
+    "email": "jane.doe@example.com"
+  },
+  {
+    "type": "unknown-user",
+    "id": "[UNKNOWN_USER_ID]"
+  }
+]
+```
 
 ## Retry schedule
 
